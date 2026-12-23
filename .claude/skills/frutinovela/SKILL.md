@@ -31,18 +31,18 @@ Serie que ya existe: lee la biblia COMPLETA y el último guion antes de escribir
 ## 2 · Guion: una PELÍCULA en 5 escenas, no una telenovela
 Evita la infidelidad de siempre ("¿quién es ella?", "no es lo que parece") salvo que la pidan. Usa la ESTRUCTURA de los géneros más queridos del cine, con historia, nombres y frases propias:
 
-| GENERO | Motor de la historia | Giro que funciona | Música |
-|---|---|---|---|
-| mafia | hay un infiltrado en la banda | el más leal es el infiltrado | suspenso |
-| atraco | el golpe perfecto, falta una hora | el dueño de lo robado es del equipo | accion |
-| misterio | todos son sospechosos en una casa cerrada | la víctima lo planeó todo | misterio |
-| espias | un mensaje secreto y nadie es quien dice | trabajan para el mismo jefe | suspenso |
-| aventura | un mapa partido en dos | el tesoro es otra cosa | accion |
-| romance | dos mundos que no deben juntarse, un viaje | uno de los dos no puede quedarse | romance |
-| supervivencia | encerrados, el tiempo se acaba | la salida siempre estuvo abierta | suspenso |
-| deporte | el que nadie quería llega a la final | el rival es su hermano | accion |
-| terror | una regla: nunca abras esa puerta | el que avisa es el peligro | misterio |
-| comedia | una mentira chiquita que crece | la persona engañada ya lo sabía | comedia |
+| GENERO | Motor de la historia | Giro que funciona |
+|---|---|---|
+| mafia | hay un infiltrado en la banda | el más leal es el infiltrado |
+| atraco | el golpe perfecto, falta una hora | el dueño de lo robado es del equipo |
+| misterio | todos son sospechosos en una casa cerrada | la víctima lo planeó todo |
+| espias | un mensaje secreto y nadie es quien dice | trabajan para el mismo jefe |
+| aventura | un mapa partido en dos | el tesoro es otra cosa |
+| romance | dos mundos que no deben juntarse, un viaje | uno de los dos no puede quedarse |
+| supervivencia | encerrados, el tiempo se acaba | la salida siempre estuvo abierta |
+| deporte | el que nadie quería llega a la final | el rival es su hermano |
+| terror | una regla: nunca abras esa puerta | el que avisa es el peligro |
+| comedia | una mentira chiquita que crece | la persona engañada ya lo sabía |
 
 **5 escenas:** 01 GANCHO: el peligro ya empezó; se dice quién es quién y qué está en juego · 02 SECRETO: el público descubre algo que otro no sabe · 03 PRUEBA: aparece el OBJETO y todo se complica · 04 GIRO: cambia lo que creíamos, con una pista que ya estaba · 05 GIRO MAYOR + pregunta sin responder.
 
@@ -93,9 +93,9 @@ Si uno falla, no lo repitas solo: di cuál, por qué y qué corregiste, y pregun
 ## 7 · Armar
 Escribe `efectos.txt` con 3 a 6 efectos según lo que se VE en cada hoja (formato en `ejemplo/ep01/efectos.txt`).
 ```bash
-./fruti.sh armar videos/<serie> ep01 --titulo "<2 a 5 palabras>" --capitulo 1 --musica suspenso
+./fruti.sh armar videos/<serie> ep01 --titulo "<2 a 5 palabras>" --capitulo 1
 ```
-`--musica suspenso|accion|romance|misterio|comedia` (original, sin copyright) · `--letra cine|elegante` · `--fondo archivo.mp3` si el usuario trae su canción (avísale que debe tener permiso para usarla). Misma música, letra y título toda la serie: anótalos en la biblia.
+La canción de la skill (`sonidos/cancion-frutinovelas.m4a`) va sola en todos los videos. · `--letra cine|elegante` · `--fondo archivo.mp3` si el usuario trae su canción (avísale que debe tener permiso para usarla). Misma letra y título toda la serie: anótalos en la biblia.
 Saca 4 capturas del final (título, dos escenas, cierre) y míralas antes de entregar.
 
 ## 8 · Cerrar

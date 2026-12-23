@@ -61,6 +61,6 @@ El video queda en `videos/<tu serie>/ep01/`. Para continuar la historia escribe 
 ## Antes de publicar
 - Activa la etiqueta **"contenido generado por IA"** en TikTok.
 - Crea tus propios personajes e historias. No uses personajes de películas ni de otras cuentas.
-- La música de esta skill es original. Si usas otra canción, asegúrate de tener permiso.
+- La skill ya trae su canción de fondo. Si usas otra, asegúrate de tener permiso.
 
 Proyecto independiente, no oficial de Anthropic ni de Google. Las letras incluidas (Cinzel, Great Vibes y Archivo Black) son libres, con licencia SIL OFL.

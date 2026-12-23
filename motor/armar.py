@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Arma el episodio terminado.
 
-Uso: ./fruti.sh armar videos/<serie> ep01 --titulo "La Banda de Don Piña" --capitulo 1 [--musica suspenso] [--letra cine|elegante]
+Uso: ./fruti.sh armar videos/<serie> ep01 --titulo "La Banda de Don Piña" --capitulo 1 [--letra cine|elegante]
      [--fondo mi-cancion.mp3] [--sin-subtitulos]
 Título + clips con subtítulos + "Continuará…", música que baja cuando hablan, efectos y volumen de TikTok (-14 LUFS).
-Música: suspenso, accion, romance, misterio, comedia. Letra: cine (mayúsculas doradas) o elegante (cursiva dorada).
+La música es sonidos/cancion-frutinovelas.m4a. Letra: cine (mayúsculas doradas) o elegante (cursiva dorada).
 
 ep01/efectos.txt, una línea por efecto (clip, segundo DENTRO del clip, efecto):
   01 0.0 impacto      # golpea la mesa
@@ -72,9 +72,8 @@ def main():
     ap.add_argument("ep")
     ap.add_argument("--titulo", required=True)
     ap.add_argument("--capitulo", required=True)
-    ap.add_argument("--musica", default="suspenso", choices=["suspenso", "accion", "romance", "misterio", "comedia"])
     ap.add_argument("--letra", default="cine", choices=list(LETRAS))
-    ap.add_argument("--fondo", help="tu propia canción (gana sobre --musica)")
+    ap.add_argument("--fondo", help="otra canción en vez de sonidos/cancion-frutinovelas.m4a")
     ap.add_argument("--sin-subtitulos", action="store_true")
     a = ap.parse_args()
 
@@ -197,7 +196,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     fc = ["[0:a]aresample=48000,asplit=2[voz][llave]"]
     mezcla = ["[voz]"]
     k = 1
-    fondo = Path(a.fondo).expanduser().resolve() if a.fondo else RAIZ / "sonidos" / f"{a.musica}.flac"
+    fondo = Path(a.fondo).expanduser().resolve() if a.fondo else RAIZ / "sonidos" / "cancion-frutinovelas.m4a"
     if fondo.exists():
         ins += ["-stream_loop", "-1", "-i", str(fondo)]
         fc.append(f"[{k}:a]aresample=48000,atrim=0:{total:.2f},loudnorm=I=-27:TP=-8:LRA=7,afade=t=in:d=0.6,afade=t=out:st={total-1.2:.2f}:d=1.2[fondo0]")
