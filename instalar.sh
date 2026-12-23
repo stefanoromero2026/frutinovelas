@@ -31,7 +31,7 @@ echo "2/3 Instalando el editor de video..."
 "$UV" pip install -q --python "$PY" -r motor/requisitos.txt
 
 echo "3/3 Bajando el programa que escucha los diálogos (unos 500 MB, ten paciencia)..."
-export HF_HUB_DISABLE_SYMLINKS_WARNING=1 PYTHONUTF8=1
+export HF_HUB_DISABLE_SYMLINKS_WARNING=1 PYTHONUTF8=1 CT2_VERBOSE=-1
 "$PY" -c "from faster_whisper import WhisperModel; WhisperModel('small', device='cpu', compute_type='int8')"
 
 chmod +x fruti.sh 2>/dev/null || true
