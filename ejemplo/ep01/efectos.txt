@@ -1,0 +1,4 @@
+01 0.2 suspenso   # Piña amenaza
+03 0.3 brillo     # aparece la placa
+04 3.6 impacto    # Piña descubre la verdad
+05 4.6 latido     # Fresa no lo puede creer

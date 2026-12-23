@@ -1,0 +1,7 @@
+.herramientas/
+videos/
+__pycache__/
+.DS_Store
+.env
+.claude/settings.local.json
+mis-canciones/
