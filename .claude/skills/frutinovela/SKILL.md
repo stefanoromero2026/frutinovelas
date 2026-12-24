@@ -88,6 +88,8 @@ Haz primero el clip 01 y revísalo antes de pedir los demás:
 ./fruti.sh hoja videos/<serie> ep01 01
 ```
 Mira `ep01/revisar/01.jpg`: arriba las referencias y el cuadro, abajo el clip segundo a segundo. ¿Mismas cabezas, ropa y lados?, ¿sin letreros ni gente extra? Haz lo mismo con cada clip.
+**Bocas (obligatorio):** mira también `ep01/revisar/01-bocas.jpg`. Arriba de cada cuadro dice quién se OYE: solo ese debe mover la boca. Si habla uno y mueve la boca el otro, el clip está MAL aunque `escuchar` diga "Diálogo OK".
+Arreglo gratis: en ese tramo tapa las caras con un primer plano del objeto o de quien habla, sin tocar el audio ni la duración, y guarda el original en `clips-originales/`. Si no se puede tapar, trátalo como clip fallado.
 Si uno falla, no lo repitas solo: di cuál, por qué y qué corregiste, y pregunta si gasta 10 créditos. Mientras tanto sigue con los otros.
 
 ## 7 · Armar
@@ -96,6 +98,7 @@ Escribe `efectos.txt` con 3 a 6 efectos según lo que se VE en cada hoja (format
 ./fruti.sh armar videos/<serie> ep01 --titulo "<2 a 5 palabras>" --capitulo 1
 ```
 La canción de la skill (`sonidos/cancion-frutinovelas.m4a`) va sola en todos los videos. · `--letra cine|elegante` · `--fondo archivo.mp3` si el usuario trae su canción (avísale que debe tener permiso para usarla). Misma letra y título toda la serie: anótalos en la biblia.
+`armar` mide la sincronía de cada clip. Si no dice **SINCRONÍA OK**, no entregues el video.
 Saca 4 capturas del final (título, dos escenas, cierre) y míralas antes de entregar.
 
 ## 8 · Cerrar

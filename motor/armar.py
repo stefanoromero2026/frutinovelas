@@ -16,11 +16,16 @@ import re
 import shutil
 import sys
 import tempfile
+import wave
 from pathlib import Path
 from comun import RAIZ, info, leer_guion, run
+from mezcla import guardar, leer, mezclar
+from sincronia import comprobar
 
 INTRO, OUTRO = 2.0, 1.8
 W, H = 1080, 1920
+FPS, HZ = 30, 48000
+MPC = HZ // FPS   # muestras de audio por cuadro: exacto, por eso la voz nunca se atrasa
 LETRAS = {"cine": ("Cinzel", 128, 118), "elegante": ("Great Vibes", 190, 170)}
 COLORES = ["&H0000D7FF&", "&H00FFC864&", "&H00B4B4FF&", "&H0096FF96&"]  # ASS BGR: dorado, celeste, rosa, verde
 
@@ -83,38 +88,49 @@ def main():
         sys.exit(f"No hay clips en {epdir / 'clips'}")
     out = epdir / f"frutinovela-{a.ep}.mp4"
     tmp = Path(tempfile.mkdtemp(prefix="fruti_"))
-    VF = f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps=30,setsar=1,format=yuv420p"
-    ENC = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-c:a", "aac", "-ar", "48000", "-ac", "2"]
+    # Imagen y voz se preparan por separado y miden EXACTAMENTE lo mismo (cuadros x 1600 muestras).
+    # No juntar clips con audio AAC: cada uno trae un relleno de unos 11 ms y la voz se atrasa más en cada clip.
+    VF = f"fps={FPS}:start_time=0,scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1,tpad=stop_mode=clone:stop=-1,format=yuv420p"
+    ENC = ["-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-bf", "0", "-video_track_timescale", "15360"]
 
     # 1) clips normalizados
-    norm, inicios, t = [], [], INTRO
+    norm, inicios, voces, t = [], [], [], INTRO
     for i, c in enumerate(clips):
-        n = tmp / f"n{i:02d}.mp4"
-        if tiene_audio(c):
-            run(["-v", "error", "-y", "-i", str(c), "-vf", VF, *ENC, str(n)])
-        else:
-            run(["-v", "error", "-y", "-i", str(c), "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
-                 "-map", "0:v", "-map", "1:a", "-shortest", "-vf", VF, *ENC, str(n)])
+        n, w = tmp / f"n{i:02d}.mp4", tmp / f"n{i:02d}.wav"
+        cuadros = int(dur(c) * FPS + 0.01)
+        run(["-v", "error", "-y", "-i", str(c), "-map", "0:v:0", "-vf", VF, "-frames:v", str(cuadros), *ENC, str(n)])
+        fuente_a = ["-i", str(c), "-map", "0:a:0"] if tiene_audio(c) else ["-f", "lavfi", "-i", f"anullsrc=r={HZ}:cl=stereo"]
+        run(["-v", "error", "-y", *fuente_a, "-af", f"aresample={HZ}:async=1:first_pts=0,apad,atrim=end_sample={cuadros * MPC}",
+             "-ac", "2", "-c:a", "pcm_s16le", str(w)])
         norm.append(n)
+        voces.append(w)
         inicios.append(t)
-        t += dur(n)
+        t += cuadros / FPS
     fin_clips = t
+    duracion = [b - a for a, b in zip(inicios, [*inicios[1:], fin_clips])]
     total = fin_clips + OUTRO
 
     # 2) intro y final congelados
     run(["-v", "error", "-y", "-i", str(norm[0]), "-frames:v", "1", str(tmp / "f0.png")])
     run(["-v", "error", "-y", "-sseof", "-0.1", "-i", str(norm[-1]), "-frames:v", "1", "-update", "1", str(tmp / "fl.png")])
     fr = int(INTRO * 30)
-    run(["-v", "error", "-y", "-loop", "1", "-i", str(tmp / "f0.png"), "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
-         "-t", str(INTRO), "-vf", f"scale={W*2}:{H*2},zoompan=z='1.0+0.0012*on':d={fr}:s={W}x{H}:fps=30,boxblur=12:2,eq=brightness=-0.18:saturation=1.2,format=yuv420p",
-         "-shortest", *ENC, str(tmp / "intro.mp4")])
+    run(["-v", "error", "-y", "-loop", "1", "-i", str(tmp / "f0.png"),
+         "-frames:v", str(fr), "-vf", f"scale={W*2}:{H*2},zoompan=z='1.0+0.0012*on':d={fr}:s={W}x{H}:fps=30,boxblur=12:2,eq=brightness=-0.18:saturation=1.2,format=yuv420p",
+         *ENC, str(tmp / "intro.mp4")])
     fo = int(OUTRO * 30)
-    run(["-v", "error", "-y", "-loop", "1", "-i", str(tmp / "fl.png"), "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
-         "-t", str(OUTRO), "-vf", f"scale={W*2}:{H*2},zoompan=z='1.0+0.0010*on':d={fo}:s={W}x{H}:fps=30,eq=brightness=-0.08,format=yuv420p",
-         "-shortest", *ENC, str(tmp / "outro.mp4")])
+    run(["-v", "error", "-y", "-loop", "1", "-i", str(tmp / "fl.png"),
+         "-frames:v", str(fo), "-vf", f"scale={W*2}:{H*2},zoompan=z='1.0+0.0010*on':d={fo}:s={W}x{H}:fps=30,eq=brightness=-0.08,format=yuv420p",
+         *ENC, str(tmp / "outro.mp4")])
     lista = tmp / "lista.txt"
     lista.write_text("".join(f"file '{p.name}'\n" for p in [tmp / "intro.mp4", *norm, tmp / "outro.mp4"]))
     run(["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(lista), "-c", "copy", str(tmp / "base.mp4")])
+    with wave.open(str(tmp / "voces.wav"), "wb") as sal:
+        sal.setnchannels(2); sal.setsampwidth(2); sal.setframerate(HZ)
+        sal.writeframes(bytes(fr * MPC * 4))
+        for w in voces:
+            with wave.open(str(w), "rb") as ent:
+                sal.writeframes(ent.readframes(ent.getnframes()))
+        sal.writeframes(bytes(fo * MPC * 4))
 
     # 3) subtítulos + títulos (ASS)
     audio = {}
@@ -133,7 +149,7 @@ def main():
             frases = (audio.get(n) or {}).get("frases")
             if not frases:
                 esp = guion.get(n, [])
-                d = dur(norm[i])
+                d = duracion[i]
                 tot = sum(len(x.split()) for _, x in esp) or 1
                 t0, frases = 0.3, []
                 for q, x in esp:
@@ -146,7 +162,7 @@ def main():
                 if q and q != "?":
                     color.setdefault(q, COLORES[len(color) % len(COLORES)])
                     txt = f"{{\\c{color[q]}}}{esc(q.title())}:{{\\c&H00FFFFFF&}} {txt}"
-                ini, fin = inicios[i] + f["ini"], min(inicios[i] + f["fin"] + 0.15, inicios[i] + dur(norm[i]))
+                ini, fin = inicios[i] + f["ini"], min(inicios[i] + f["fin"] + 0.15, inicios[i] + duracion[i])
                 ev.append(f"Dialogue: 1,{ass_t(ini)},{ass_t(fin)},Sub,,0,0,0,,{txt}")
     ev.append(f"Dialogue: 2,{ass_t(fin_clips + 0.05)},{ass_t(total)},Fin,,0,0,0,,{{\\fad(300,0)\\t(0,1500,\\fscx108\\fscy108)}}{'CONTINUARÁ...' if a.letra == 'cine' else 'Continuará...'}")
     fuente, tam, tam_fin = LETRAS[a.letra]
@@ -191,34 +207,22 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             run(["-v", "error", "-y", "-f", "lavfi", "-i", EFECTOS[nombre][0], "-ac", "2", "-ar", "48000", str(f)])
             gen[nombre] = f
 
-    # 5) mezcla: voces de Flow + fondo en loop (baja cuando hablan) + efectos, y volumen TikTok
-    ins = ["-i", str(tmp / "base.mp4")]
-    fc = ["[0:a]aresample=48000,asplit=2[voz][llave]"]
-    mezcla = ["[voz]"]
-    k = 1
+    # 5) mezcla exacta: voces de Flow + canción (baja cuando hablan) + efectos, y volumen TikTok
     fondo = Path(a.fondo).expanduser().resolve() if a.fondo else RAIZ / "sonidos" / "cancion-frutinovelas.m4a"
-    if fondo.exists():
-        ins += ["-stream_loop", "-1", "-i", str(fondo)]
-        fc.append(f"[{k}:a]aresample=48000,atrim=0:{total:.2f},loudnorm=I=-27:TP=-8:LRA=7,afade=t=in:d=0.6,afade=t=out:st={total-1.2:.2f}:d=1.2[fondo0]")
-        fc.append("[fondo0][llave]sidechaincompress=threshold=0.02:ratio=5:attack=30:release=400[fondo]")
-        mezcla.append("[fondo]")
-        k += 1
-    else:
+    if not fondo.exists():
         print("AVISO: no encontré la canción de fondo:", fondo)
-        fc[0] = "[0:a]aresample=48000[voz]"
-    for j, (tt, nombre) in enumerate(lista_ef):
-        ins += ["-i", str(gen[nombre])]
-        ms = max(0, int(tt * 1000))
-        fc.append(f"[{k}:a]adelay={ms}|{ms},volume={EFECTOS[nombre][2]}[e{j}]")
-        mezcla.append(f"[e{j}]")
-        k += 1
-    fc.append("".join(mezcla) + f"amix=inputs={len(mezcla)}:normalize=0:duration=first,loudnorm=I=-14:TP=-1.5:LRA=11[aout]")
-    shutil.copytree(RAIZ / "letras", tmp / "letras")
-    fc.append("[0:v]ass=subs.ass:fontsdir=letras[vout]")   # rutas cortas: así también funciona en Windows
-    run(["-v", "error", "-y", *ins, "-filter_complex", ";".join(fc), "-map", "[vout]", "-map", "[aout]",
-         "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
-         "-movflags", "+faststart", "-t", f"{total:.2f}", str(out.resolve())], cwd=tmp)
+    audio_final = mezclar(leer(tmp / "voces.wav", tmp), leer(fondo, tmp) if fondo.exists() else None,
+                          [(tt, leer(gen[nombre], tmp), EFECTOS[nombre][2]) for tt, nombre in lista_ef], tmp)
+    guardar(audio_final, tmp / "mezcla.wav")
+    shutil.copytree(RAIZ / "letras", tmp / "letras")   # rutas cortas: así también funciona en Windows
+    run(["-v", "error", "-y", "-i", "base.mp4", "-i", "mezcla.wav", "-map", "0:v", "-map", "1:a",
+         "-vf", "ass=subs.ass:fontsdir=letras", "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-bf", "0",
+         "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", str(out.resolve())], cwd=tmp)
     shutil.rmtree(tmp, ignore_errors=True)
+    problemas = comprobar(out, clips, inicios)
+    if problemas:
+        sys.exit("ERROR: el video quedó DESINCRONIZADO, no lo entregues:\n" + "\n".join(problemas))
+    print("SINCRONÍA OK: voz e imagen comprobadas en cada clip.")
     print(f"LISTO: {out} ({total:.1f} s) · efectos: {', '.join(f'{n}@{t:.1f}s' for t, n in sorted(lista_ef))}")
 
 
